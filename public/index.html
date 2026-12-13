@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Spark 协议月度盈余、回购排期、SPK 质押和持仓回报跟踪。">
+  <title>Spark 盈利与回购</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#top"><span aria-hidden="true">✦</span>Spark 研究</a>
+      <nav aria-label="页面导航">
+        <a href="#forecast">预测对照</a>
+        <a href="#funding">回购</a>
+        <a href="#savings">USDT</a>
+        <a href="#position">仓位</a>
+        <a href="#journal">记录</a>
+        <a href="#method">口径</a>
+      </nav>
+      <button class="ghost" id="refresh" type="button">刷新数据</button>
+    </div>
+  </header>
+  <main id="top">
+    <div class="intro">
+      <div><h1>Spark 盈利与回购</h1>
+        <p id="snapshot">正在读取财务快照…</p>
+      </div>
+      <div class="ticker"><span>SPK</span><strong id="spot">—</strong><span id="valuation"></span></div>
+    </div>
+    <p id="refresh-message" role="status"></p>
+    <section class="metrics" aria-label="最新财务快照">
+      <article><h2>年化协议盈余</h2><strong id="headline-surplus">—</strong><p id="headline-surplus-note"></p></article>
+      <article><h2>本月累计盈余</h2><strong id="headline-mtd">—</strong><p id="headline-mtd-note"></p></article>
+      <article><h2>已拨款待回购</h2><strong id="headline-pending">—</strong><p id="headline-pending-note"></p></article>
+      <article><h2>新拨款估算</h2><strong id="headline-eligible">—</strong><p>按储备测算，待治理确认</p></article>
+    </section>
+
+    <div class="overview">
+      <section class="panel analytical" id="forecast" aria-labelledby="forecast-title">
+        <div class="panel-head">
+          <h2 id="forecast-title">预测与实际</h2>
+          <label class="selector">预测版本<select id="vintage" aria-label="预测版本"></select></label>
+        </div>
+        <div class="switch" id="metric-tabs" role="group" aria-label="图表指标">
+          <button type="button" data-metric="surplus" aria-pressed="true">协议盈余</button>
+          <button type="button" data-metric="net" aria-pressed="false">净收益</button>
+          <button type="button" data-metric="gross" aria-pressed="false">毛收入</button>
+          <button type="button" data-metric="buybacks" aria-pressed="false">回购成交</button>
+        </div>
+        <div class="legend">
+          <span><i class="line actual"></i>整月实际</span><span><i class="open"></i>月内累计</span><span><i class="line"></i>整月预测</span>
+          <span id="unit"></span>
+        </div>
+        <div class="plot-wrapper">
+          <canvas id="chart" tabindex="0" aria-label="按左右方向键查看各月数据，详细数值见下表" role="img"></canvas>
+          <div class="tooltip" id="tooltip" hidden></div>
+        </div>
+        <div class="comparison">
+          <div class="summary-line"><strong id="cutoff-label"></strong><span id="basis"></span></div>
+          <div id="score"></div>
+        </div>
+        <details id="figures">
+          <summary>每月数值与偏差</summary>
+          <div class="table-wrap"><table>
+            <thead><tr><th>统计月 UTC</th><th>整月预测</th><th>同期预测</th><th>实际</th><th>同期偏差</th></tr></thead>
+            <tbody id="month-rows"></tbody>
+          </table></div>
+          <p id="forecast-note" class="small"></p>
+        </details>
+      </section>
+
+      <section class="panel" id="funding" aria-labelledby="funding-title">
+        <div class="panel-head"><h2 id="funding-title">回购进度</h2><span class="small">USDS</span></div>
+        <div class="summary-line"><span id="execution-month">本月已成交</span><strong id="execution-rate"></strong></div>
+        <div class="meter"><div id="execution-fill"></div></div>
+        <div class="summary-line small"><span id="executed"></span><span id="scheduled"></span></div>
+        <h3>回购排期</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>月份</th><th>整月金额</th><th>日均</th></tr></thead><tbody id="plan"></tbody>
+        </table></div>
+        <p class="small" id="plan-note"></p>
+        <details><summary>国库余额与拨款明细</summary><dl class="mini" id="cash"></dl></details>
+      </section>
+    </div>
+
+    <div class="columns">
+      <section class="panel" id="drivers-panel" aria-labelledby="drivers-title">
+        <div class="panel-head"><h2 id="drivers-title">协议盈利构成</h2><span class="small">年化 · 美元</span></div>
+        <div id="drivers"></div>
+        <dl class="mini" id="reconcile"></dl>
+        <p class="small" id="revenue-ttm"></p>
+      </section>
+      <section class="panel" id="savings" aria-labelledby="savings-title">
+        <div class="panel-head"><h2 id="savings-title">Savings USDT</h2><a class="small" href="https://data.spark.finance/api/v1/savings/products" target="_blank" rel="noopener">存款数据</a></div>
+        <div class="pair" id="savings-pair"></div>
+        <div class="meter"><div id="idle-fill"></div></div>
+        <div class="summary-line small"><span id="idle-label"></span><span id="tvl-label"></span></div>
+        <dl class="mini" id="savings-info"></dl>
+        <p class="small" id="sensitivity"></p>
+        <details><summary>分月净贡献与核算方式</summary>
+          <div class="table-wrap"><table><thead><tr><th>月份</th><th>当期净贡献</th><th>日均</th></tr></thead><tbody id="usdt-history"></tbody></table></div>
+          <p class="small">闲置资金便于应对赎回，储户仍按全额存款计息。年化值按当前条件外推，实际贡献取自 Spark 分产品月报。这项成本已计入协议盈余，不能重复扣减。</p>
+        </details>
+      </section>
+    </div>
+    <section class="panel" id="position" aria-labelledby="position-title">
+      <div class="panel-head"><h2 id="position-title">SPK 仓位测算</h2><button class="ghost" id="reset">恢复默认情景</button></div>
+      <p class="small" id="market"></p>
+      <div class="position-body">
+        <div>
+          <div class="inputs">
+            <label>入场价（美元）<input id="entry" type="number" min="0.0000001" step="any"></label>
+            <label>退出价（美元）<input id="exit" type="number" min="0" step="any"></label>
+            <label>期间质押增量（%）<input id="reward" type="number" min="0" step="any" value="0"></label>
+            <label>可承受损失（美元）<input id="risk" type="number" min="0" step="any" value="1000"></label>
+          </div>
+          <button class="ghost" id="apply-reward" disabled>代入质押估算</button>
+        </div>
+        <div class="results" aria-live="polite">
+          <div><span>含质押回报</span><strong id="position-return">—</strong></div>
+          <div><span>情景仓位上限</span><strong id="position-limit">—</strong></div>
+          <div><span>盈亏平衡价</span><strong id="position-break-even">—</strong></div>
+          <div><span>每万枚增加的 SPK</span><strong id="token-gain">—</strong></div>
+        </div>
+      </div>
+      <p class="small" id="position-note"></p>
+    </section>
+    <section class="panel" id="journal" aria-labelledby="journal-title">
+      <div class="panel-head"><h2 id="journal-title">监控记录</h2><span class="small">北京时间</span></div>
+      <p class="small" id="journal-status"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>快照时间</th><th>年化盈余</th><th>当月盈余</th><th>较同期基线</th><th>待回购</th><th>数据来源</th></tr></thead>
+        <tbody id="journal-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="panel" id="method" aria-labelledby="method-title">
+      <div class="panel-head"><h2 id="method-title">口径与来源</h2></div>
+      <div class="method-grid">
+        <div><h3>经营收益</h3><p>毛收入扣除资金成本得到净收益，再扣运营费得到协议盈余。年化值按近期余额和已安排的利率外推，月度实际按 UTC 记账。</p></div>
+        <div><h3>校准与偏差</h3><p>滚动视图用最早可比的同期预测衡量偏差，同时显示最新整月预估。指定版本后只使用该版。空值表示缺少可比数据。整月预测的算法见图表明细。</p></div>
+        <div><h3>回购与质押</h3><p>扣除应付储户收益后，高于目标储备且不超过两倍的部分按 25% 测算，超两倍部分按 100% 测算。买回的 SPK 中 70% 用于质押奖励，30% 销毁。</p></div>
+      </div>
+      <div class="source-links">
+        <a href="https://data.spark.finance/financials" target="_blank" rel="noopener">Spark 财务面板</a>
+        <a href="https://data.spark.finance/api/v1/financials/income-statement" target="_blank" rel="noopener">月度收入表</a>
+        <a href="https://data.spark.finance/api/v1/financials/returns/history" target="_blank" rel="noopener">分产品收益</a>
+        <a href="https://data.spark.finance/api/v1/financials/buybacks/schedule" target="_blank" rel="noopener">官方排期</a>
+        <a href="https://dune.com/queries/6656656#results" target="_blank" rel="noopener">回购成交</a>
+        <a href="https://data.spark.finance/spk" target="_blank" rel="noopener">SPK 流通与质押</a>
+        <a href="https://sky-atlas.io/#dfa483c7-5adb-480e-9f82-c97cf4d0f74e" target="_blank" rel="noopener">Sky 拨款规则</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

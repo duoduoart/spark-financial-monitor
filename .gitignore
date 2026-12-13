@@ -1,0 +1,13 @@
+dist/
+.env
+.env.*
+!.env.example
+.wrangler/
+node_modules/
+.DS_Store
+.dev.vars
+.dev.vars.*
+*.sqlite*
+*.db
+*.db-*
+*.log

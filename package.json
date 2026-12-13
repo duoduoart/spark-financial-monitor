@@ -1,0 +1,12 @@
+{
+  "name": "spark-financial-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --check public/dashboard.js && node check.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
